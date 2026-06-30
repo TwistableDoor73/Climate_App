@@ -1,53 +1,72 @@
 import 'package:flutter/material.dart';
-import 'detail_screen.dart';
 
-class SearchScreen extends StatelessWidget {
+class SearchScreen extends StatefulWidget {
   const SearchScreen({Key? key}) : super(key: key);
 
-  static const List<Map<String, String>> cities = [
-    {'name': 'Santiago', 'temp': '24°C'},
-    {'name': 'Querétaro', 'temp': '22°C'},
-    {'name': 'México', 'temp': '20°C'},
+  @override
+  State<SearchScreen> createState() => _SearchScreenState();
+}
+
+class _SearchScreenState extends State<SearchScreen> {
+  final List<String> cities = [
+    'Santiago',
+    'Querétaro',
+    'México',
+    'Guadalajara',
   ];
+  List<String> filteredCities = [];
+  String searchQuery = '';
+
+  @override
+  void initState() {
+    super.initState();
+    filteredCities = cities;
+  }
+
+  void filterCities(String query) {
+    setState(() {
+      searchQuery = query;
+      filteredCities = cities
+          .where((city) => city.toLowerCase().contains(query.toLowerCase()))
+          .toList();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Buscar'), centerTitle: true),
+      appBar: AppBar(title: const Text('Buscar Ciudades'), centerTitle: true),
       body: Column(
         children: [
           Padding(
             padding: const EdgeInsets.all(16),
             child: TextField(
+              onChanged: filterCities,
               decoration: const InputDecoration(
-                hintText: 'Buscar ciudad...',
+                hintText: 'Busca una ciudad...',
                 border: OutlineInputBorder(),
                 prefixIcon: Icon(Icons.search),
               ),
             ),
           ),
           Expanded(
-            child: ListView.separated(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              itemCount: cities.length,
-              separatorBuilder: (context, index) => const Divider(),
-              itemBuilder: (context, index) {
-                final city = cities[index];
-                return ListTile(
-                  title: Text(city['name']!),
-                  subtitle: Text(city['temp']!),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => DetailScreen(city: city['name']!),
-                      ),
-                    );
-                  },
-                );
-              },
-            ),
+            child: filteredCities.isEmpty
+                ? const Center(child: Text('No encontradas'))
+                : ListView.separated(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    itemCount: filteredCities.length,
+                    separatorBuilder: (context, index) => const Divider(),
+                    itemBuilder: (context, index) {
+                      final city = filteredCities[index];
+                      return ListTile(
+                        title: Text(city),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () {
+                          Navigator.pop(context, city);
+                        },
+                      );
+                    },
+                  ),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
