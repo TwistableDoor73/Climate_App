@@ -61,8 +61,26 @@ class _HomeScreenState extends State<HomeScreen> {
             'Humedad: ${weather.humidity}% | Viento: 12 km/h',
             style: const TextStyle(fontSize: 16, color: Colors.black54),
           ),
-          const SizedBox(height: 32),
-          Row(
+          const SizedBox(height: 24),
+          Text(
+            'BLE wearable',
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            weatherProvider.bleStatus,
+            style: const TextStyle(fontSize: 14, color: Colors.black54),
+          ),
+          const SizedBox(height: 8),
+          if (weatherProvider.bleError != null)
+            Text(
+              weatherProvider.bleError!,
+              style: const TextStyle(color: Colors.redAccent),
+            ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
             children: [
               ElevatedButton(
                 onPressed: () async {
@@ -86,15 +104,63 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Text('Buscar Ciudades'),
                 ),
               ),
-              const SizedBox(width: 16),
               OutlinedButton(
                 onPressed: weatherProvider.toggleTemperatureUnit,
                 child: Text(
                   'Cambiar a ${weatherProvider.temperatureUnit == '°C' ? '°F' : '°C'}',
                 ),
               ),
+              OutlinedButton(
+                onPressed: weatherProvider.isScanning
+                    ? null
+                    : () async {
+                        await weatherProvider.scanBleDevices();
+                      },
+                child: Text(
+                  weatherProvider.isScanning
+                      ? 'Buscando...'
+                      : 'Buscar dispositivos BLE',
+                ),
+              ),
             ],
           ),
+          const SizedBox(height: 16),
+          if (weatherProvider.isConnecting)
+            const Center(child: CircularProgressIndicator()),
+          if (weatherProvider.bleDevices.isNotEmpty)
+            SizedBox(
+              width: double.infinity,
+              child: Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Dispositivos encontrados',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 8),
+                      ...weatherProvider.bleDevices.map(
+                        (device) => ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(device.name),
+                          subtitle: Text(device.deviceId),
+                          trailing: const Icon(Icons.bluetooth),
+                          onTap: weatherProvider.isConnecting
+                              ? null
+                              : () async {
+                                  await weatherProvider.connectBleDevice(
+                                    device.deviceId,
+                                  );
+                                },
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
         ],
       );
 
